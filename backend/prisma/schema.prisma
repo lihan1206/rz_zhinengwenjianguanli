@@ -1,0 +1,50 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Rule {
+  id          String      @id @default(uuid())
+  name        String
+  description String?
+  isActive    Boolean     @default(true)
+  conditions  Condition[]
+  actions     Action[]
+  logs        ExecutionLog[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Condition {
+  id        String   @id @default(uuid())
+  type      String   // e.g., "file_type", "file_name", "file_size"
+  operator  String   // e.g., "eq", "contains", "gt"
+  value     String
+  rule      Rule     @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  ruleId    String
+}
+
+model Action {
+  id        String   @id @default(uuid())
+  type      String   // e.g., "move", "copy", "rename", "delete", "notify"
+  params    Json     // e.g., { "target": "/archive", "template": "Renamed_{filename}" }
+  rule      Rule     @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  ruleId    String
+}
+
+model ExecutionLog {
+  id        String   @id @default(uuid())
+  rule      Rule     @relation(fields: [ruleId], references: [id])
+  ruleId    String
+  filePath  String
+  status    String   // "SUCCESS", "FAILED"
+  message   String?
+  timestamp DateTime @default(now())
+}
